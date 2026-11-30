@@ -68,6 +68,8 @@ const btnFit = document.getElementById('btn-fit') as HTMLButtonElement;
 const btnWire = document.getElementById('btn-wire') as HTMLButtonElement;
 const btnGrid = document.getElementById('btn-grid') as HTMLButtonElement;
 const btnClear = document.getElementById('btn-clear') as HTMLButtonElement;
+const appEl = document.getElementById('app') as HTMLDivElement;
+const btnPanel = document.getElementById('btn-panel') as HTMLButtonElement;
 const btnMeasure = document.getElementById('btn-measure') as HTMLButtonElement;
 const btnSection = document.getElementById('btn-section') as HTMLButtonElement;
 const selUnits = document.getElementById('sel-units') as HTMLSelectElement;
@@ -340,6 +342,42 @@ function resize(): void {
 new ResizeObserver(resize).observe(viewport);
 window.addEventListener('resize', resize);
 resize();
+
+// ---------- collapsible side panel ----------
+// The panel holds the part info, so on a phone it would otherwise eat
+// most of the 3D preview. It starts collapsed on small screens and open
+// on desktop; an explicit toggle is remembered across reloads.
+const SIDEBAR_KEY = 'cad-viewer.sidebar-collapsed';
+let sidebarCollapsed = false;
+function setSidebarCollapsed(collapsed: boolean, persist = true): void {
+  sidebarCollapsed = collapsed;
+  appEl.classList.toggle('sidebar-collapsed', collapsed);
+  btnPanel.textContent = collapsed ? 'Show panel' : 'Hide panel';
+  btnPanel.setAttribute('aria-pressed', String(!collapsed));
+  btnPanel.setAttribute('aria-expanded', String(!collapsed));
+  if (persist) {
+    try {
+      localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0');
+    } catch {
+      // Private mode / storage blocked: the toggle still works this session.
+    }
+  }
+  // The ResizeObserver fires on the viewport size change, but resize
+  // explicitly so the renderer never keeps the old width for a frame.
+  requestAnimationFrame(resize);
+}
+{
+  let stored: string | null = null;
+  try {
+    stored = localStorage.getItem(SIDEBAR_KEY);
+  } catch {
+    stored = null;
+  }
+  const startCollapsed =
+    stored !== null ? stored === '1' : window.matchMedia('(max-width: 767px)').matches;
+  setSidebarCollapsed(startCollapsed, false);
+}
+btnPanel.addEventListener('click', () => setSidebarCollapsed(!sidebarCollapsed));
 
 function animate(): void {
   requestAnimationFrame(animate);
@@ -2035,6 +2073,8 @@ interface ViewerState {
   };
   /** Exploded view: slider value 0–100 and the labelled stage. */
   explode: { value: number; stage: string; demo: boolean; maxOffsetMm: number };
+  /** Side panel: true while the panel is hidden. */
+  sidebar: { collapsed: boolean };
 }
 (window as unknown as {
   __viewer: {
@@ -2053,6 +2093,8 @@ interface ViewerState {
     loadDemo: () => void;
     /** Set the explode slider (0–100) and refresh the UI. */
     setExplode: (value: number) => void;
+    /** Show or hide the side panel. */
+    setSidebarCollapsed: (collapsed: boolean) => void;
     /** Place a markup pin at a world point (mm); returns the pin. */
     markupAddPin: (p: [number, number, number], note?: string) => { n: number; pos: [number, number, number]; note: string; colour: string };
     /** Serialise the current markup as JSON. */
@@ -2192,6 +2234,8 @@ interface ViewerState {
         demo: demoDevice !== null,
         maxOffsetMm: exploder.maxOffset(),
       },
+      /** Side panel: true while the panel (parts, measure, section, …) is hidden. */
+      sidebar: { collapsed: sidebarCollapsed },
     };
   },
   project: (p) => {
@@ -2217,6 +2261,8 @@ interface ViewerState {
     updateSectionHelper();
     updateSectionCapPlane();
   },
+  /** Show or hide the side panel. */
+  setSidebarCollapsed: (collapsed) => setSidebarCollapsed(collapsed),
   markupAddPin: (p, note) => markup.addPinAt(new THREE.Vector3(p[0], p[1], p[2]), note),
   markupExport: () => markup.exportJson(),
   markupImport: (json) => markup.importJson(json),
