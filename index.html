@@ -36,6 +36,8 @@
           </label>
           <button id="btn-measure" type="button" title="Measure: click two points on the model" aria-pressed="false">Measure</button>
           <button id="btn-section" type="button" title="Section: cut the model with a plane" aria-pressed="false">Section</button>
+          <button id="btn-snapshot" type="button" title="Download the current view as a PNG (section, measure, markup and exploded state included)">Snapshot</button>
+          <button id="btn-demo" type="button" title="Load the built-in demo device: a 4-layer PCB inside its enclosure">Demo device</button>
           <button id="btn-clear" type="button" title="Clear the model">Clear</button>
         </div>
       </header>
@@ -68,15 +70,119 @@
               <input id="rng-section" type="range" disabled />
             </div>
             <div id="section-info" class="muted small">Section off — load a model, then press Section in the toolbar.</div>
-            <p class="muted small">Mesh-level clipping: the cut is drawn from the tessellated triangles, not the exact CAD surfaces.</p>
+            <p class="muted small">Mesh-level clipping: the cut is drawn from the tessellated triangles, not the exact CAD surfaces. The cut face is capped with a filled orange face, so a cut solid reads as solid.</p>
           </section>
           <section class="panel" id="panel-measure">
             <h2>Measure</h2>
             <div id="measure-info" class="muted">Measure off — enable it in the toolbar, then click two points on the model.</div>
+            <ul id="measure-history-list" class="measure-history"></ul>
+            <div id="measure-history-empty" class="muted small">No measurements yet — completed measurements appear here.</div>
             <div class="ctl-row">
-              <button id="btn-measure-clear" type="button" disabled>Clear measurement</button>
+              <button id="btn-measure-clear" type="button" disabled>Clear active measurement</button>
+              <button id="btn-measure-clear-all" type="button" disabled>Clear all measurements</button>
             </div>
             <p class="muted small">Distances are measured on the tessellated mesh, not the exact CAD surfaces.</p>
+          </section>
+          <section class="panel" id="panel-explode">
+            <h2>Exploded view</h2>
+            <div class="ctl-row">
+              <input id="rng-explode" type="range" min="0" max="100" value="0" step="1" />
+              <span id="explode-val" class="muted small">0%</span>
+            </div>
+            <div class="ctl-row">
+              <strong id="explode-stage" class="small">Stage: Assembled</strong>
+              <button id="btn-explode-toggle" type="button" title="Explode the assembly / put it back together">Explode</button>
+            </div>
+            <p class="muted small">Demo device: lid lifts 35 mm, PCB 18 mm. Any other model: parts move outward from the assembly centroid. Single-part models have nothing to explode.</p>
+          </section>
+          <section class="panel" id="panel-markup">
+            <h2>Markup</h2>
+            <div class="ctl-row">
+              <label class="units-label"><input id="chk-pin-mode" type="checkbox" /> Add pin — click the model to place a numbered pin</label>
+            </div>
+            <div class="ctl-row">
+              <input id="inp-markup-note" type="text" placeholder="Note for the next pin…" maxlength="120" />
+              <select id="sel-markup-colour" title="Markup colour">
+                <option value="#ffb000" selected>Amber</option>
+                <option value="#ff3b30">Red</option>
+                <option value="#0b5fff">Blue</option>
+                <option value="#177245">Green</option>
+              </select>
+            </div>
+            <div class="ctl-row">
+              <label class="units-label"><input id="chk-draw-mode" type="checkbox" /> Draw — freehand on top of the 3D view</label>
+            </div>
+            <div class="ctl-row">
+              <button id="btn-markup-highlight" type="button" title="Colour the selected part in the markup colour">Highlight selected part</button>
+              <button id="btn-markup-clear" type="button" title="Delete all pins and freehand strokes">Clear markup</button>
+            </div>
+            <div class="ctl-row">
+              <button id="btn-markup-export" type="button" title="Download the markup as JSON">Export markup (JSON)</button>
+              <label class="btn-file" title="Load markup from a JSON file">Import markup<input id="inp-markup-import" type="file" accept=".json,application/json" hidden /></label>
+            </div>
+            <div id="markup-list"><p class="small muted">No markup yet — turn on “Add pin”, type a note, tap the model.</p></div>
+            <p class="muted small">Pins and drawing are saved on this device and survive a reload (per model). Snapshot includes them.</p>
+          </section>
+          <section class="panel" id="panel-demo" hidden>
+            <h2>Demo device — MCAD ↔ ECAD</h2>
+            <div id="demo-selected" class="muted small">Click a component (in 3D or in the Parts list) to see its enclosure match.</div>
+            <div id="demo-verdict" class="demo-verdict">Checks loading…</div>
+            <table id="demo-checks" class="demo-checks">
+              <thead><tr><th>Check</th><th>Measured</th><th>Result</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <p class="muted small">Computed from the demo device's actual dimensions, not typed in by hand. Tolerances: alignment ≤ 0.2 mm, clearance ≥ 0.5 mm. The device is built from primitives, not a loaded KiCad/STEP file — real KiCad import is still out of scope.</p>
+            <h2 class="panel-sub">PCB layers</h2>
+            <div class="ctl-row demo-layers">
+              <label class="units-label"><input id="chk-layer-top" type="checkbox" checked /> Top copper (L1)</label>
+              <label class="units-label"><input id="chk-layer-in1" type="checkbox" checked /> Inner GND (L2)</label>
+              <label class="units-label"><input id="chk-layer-in2" type="checkbox" checked /> Inner 3V3 (L3)</label>
+              <label class="units-label"><input id="chk-layer-bot" type="checkbox" checked /> Bottom copper (L4)</label>
+              <label class="units-label"><input id="chk-layer-silk" type="checkbox" checked /> Silkscreen</label>
+            </div>
+            <h2 class="panel-sub">Enclosure</h2>
+            <div class="ctl-row">
+              <label class="units-label"><input id="chk-demo-lid" type="checkbox" checked /> Show lid</label>
+              <label class="units-label"><input id="chk-demo-base" type="checkbox" checked /> Show base</label>
+              <label class="units-label"><input id="chk-demo-xray" type="checkbox" /> X-ray</label>
+            </div>
+            <div class="ctl-row">
+              <label class="units-label">Opacity <input id="rng-demo-opacity" type="range" min="10" max="100" value="100" /></label>
+            </div>
+          </section>
+          <section class="panel" id="panel-analysis">
+            <h2>Design check</h2>
+            <div id="analysis-status" class="muted small">Load a model to run the on-device design check.</div>
+            <div id="analysis-controls" hidden>
+              <div class="ctl-row">
+                <label class="units-label" title="Material for the mass estimate — density × mesh volume">
+                  Material
+                  <select id="sel-analysis-material">
+                    <option value="aluminium" selected>Aluminium · 2.70</option>
+                    <option value="steel">Steel · 7.85</option>
+                    <option value="pla">PLA · 1.24</option>
+                    <option value="abs">ABS · 1.04</option>
+                    <option value="custom">Custom…</option>
+                  </select>
+                </label>
+                <input id="inp-analysis-density" type="number" value="2.70" step="0.01" min="0.01" title="Custom density, g/cm³" hidden />
+              </div>
+              <div class="ctl-row">
+                <label class="units-label" title="Walls sampled thinner than this are flagged">
+                  Min. wall (mm)
+                  <input id="inp-analysis-wall" type="number" value="1.0" step="0.1" min="0.1" />
+                </label>
+                <label class="units-label" title="Holes smaller than this diameter are flagged">
+                  Min. hole Ø (mm)
+                  <input id="inp-analysis-hole" type="number" value="1.0" step="0.1" min="0.1" />
+                </label>
+              </div>
+              <div class="ctl-row">
+                <button id="btn-analysis-rerun" type="button" title="Recompute the design check from the current meshes">Re-run analysis</button>
+              </div>
+            </div>
+            <div id="analysis-results"></div>
+            <p class="muted small">All numbers are computed on-device from the tessellated mesh — volume from the triangle sum, holes from circular rim loops, walls from sampled rays. Mesh measurements are approximate: exact B-rep measurement needs the CAD kernel, and the tessellation detail sets the accuracy. No file is uploaded, no network call is made, no AI is involved.</p>
           </section>
           <section class="panel" id="panel-formats">
             <h2>Supported in this build</h2>
@@ -89,6 +195,8 @@
               <li>STEP <span class="muted">(AP203 / 214 / 242)</span></li>
               <li>IGES</li>
               <li>BREP</li>
+              <li>Gerber RS-274X <span class="muted">(.GTL/.GBL/.GTS/.GBS/.GTO/.GBO/.GKO, .gbr — opens as a 2D layer stack)</span></li>
+              <li>Excellon drill <span class="muted">(.drl/.xln/.txt — drill hits as a layer)</span></li>
             </ul>
             <p class="muted small">
               Proprietary formats (JT, SolidWorks, CATIA, NX, Inventor,
@@ -102,13 +210,24 @@
 
         <section id="viewport-wrap">
           <div id="viewport"></div>
+          <canvas id="draw-layer"></canvas>
           <div id="empty-state">
             <div class="empty-title">Drop a CAD file here</div>
-            <div class="empty-sub">or use <b>Open file</b> above — STL, OBJ, glTF/GLB, PLY, AMF, STEP, IGES, BREP</div>
+            <div class="empty-sub">or use <b>Open file</b> above — STL, OBJ, glTF/GLB, PLY, AMF, STEP, IGES, BREP, Gerber, Excellon drill</div>
             <div class="empty-sub muted">Your file never leaves this machine. Nothing is uploaded.</div>
+            <button id="btn-empty-demo" type="button">Load the demo device — PCB inside its enclosure</button>
           </div>
           <div id="drop-overlay" hidden>Drop to open</div>
           <div id="measure-label" hidden></div>
+          <div id="load-overlay" hidden>
+            <div id="load-panel">
+              <div id="load-title">Loading…</div>
+              <div id="load-stage">Parsing…</div>
+              <div id="load-elapsed">0 s</div>
+              <div id="load-note">Large assemblies can take a minute. The file stays on your machine.</div>
+              <button id="btn-load-cancel" type="button">Cancel</button>
+            </div>
+          </div>
           <div id="toast" hidden></div>
         </section>
       </main>

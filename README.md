@@ -82,6 +82,39 @@ supported — export Gerber + drill from KiCad and open those instead.
   measurement" removes only the measurement on screen; "Clear all
   measurements" empties the whole list. The history is cleared with the
   model and does not survive a page reload.
+- **Snapshot:** the Snapshot button downloads the current view as a PNG
+  — section cut, measure lines, markup pins and freehand drawing, and
+  the exploded state are all in the image. The renderer re-renders
+  synchronously before capture (and keeps its drawing buffer), so the
+  PNG is never blank. The HTML measure label is DOM, not canvas, so it
+  is not in the PNG — the 3D measure line is.
+- **Markup:** the Markup panel places numbered annotation pins on the
+  model (turn on "Add pin", type a note, click the model), with a list
+  to Jump / Edit / Delete each pin, a freehand Draw overlay, and
+  "Highlight selected part" to colour the selected part in the markup
+  colour. Pins and strokes are saved on the device (localStorage, per
+  model) and survive a reload, and export/import as JSON. Pins are
+  world-space points on the model as loaded — exploding the model does
+  not move them with the parts.
+- **Exploded view:** the Explode slider (0–100%) and Explode /
+  Assemble button separate the assembly, with labelled stages
+  (Assembled → Lid off → PCB out → Fully exploded on the demo device).
+  On the demo device the lid lifts 35 mm and the PCB 18 mm; on any
+  other multi-part model the parts move outward from the assembly
+  centroid (35% of the longest side at full explode). Single-part
+  models and 2D ECAD boards have nothing to explode, so the controls
+  disable for them.
+- **Demo device (built-in sample):** the Demo device button loads the
+  MCAD–ECAD demo device — an 80×50×1.6 mm 4-layer PCB inside an
+  88×58 mm enclosure, mounting holes ±35/±20, USB-C, LEDs, button,
+  battery connector — built from primitives from the same dimensions
+  as the standalone MCAD–ECAD viewer, with its 6 computed MCAD↔ECAD
+  cross-checks shown (all 6 PASS: holes↔standoffs, USB-C↔cutout,
+  board↔cavity, tallest part↔lid, keep-outs, battery↔west wall).
+  Clicking a component shows its enclosure match; the panel also has
+  PCB layer toggles and enclosure show/hide, opacity and X-ray. The
+  device is a sample, not a file load — real KiCad import is still out
+  of scope; export Gerber + drill from KiCad and open those instead.
 - **Design check:** after a model loads, the Design check panel analyses
   the tessellated mesh entirely on-device — no upload, no network, no
   AI. It reports part count, total volume (signed-tetrahedron sum over
@@ -134,7 +167,8 @@ supported — export Gerber + drill from KiCad and open those instead.
   [BUILD_V11_MEASURE_HISTORY.md](BUILD_V11_MEASURE_HISTORY.md) /
   [BUILD_V11_SECTION_CAPPING.md](BUILD_V11_SECTION_CAPPING.md) /
   [BUILD_AI_DESIGN_CHECK.md](BUILD_AI_DESIGN_CHECK.md) /
-  [BUILD_ECAD_GERBER.md](BUILD_ECAD_GERBER.md) for the build
+  [BUILD_ECAD_GERBER.md](BUILD_ECAD_GERBER.md) /
+  [BUILD_V12_MARKUP_SNAPSHOT_EXPLODE.md](BUILD_V12_MARKUP_SNAPSHOT_EXPLODE.md) for the build
   and test reports.
 
 ## Licence

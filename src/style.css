@@ -100,13 +100,68 @@ button:disabled { opacity: 0.5; cursor: default; }
 .ctl-row input[type="range"] { flex: 1 1 auto; accent-color: var(--accent); padding: 0; min-width: 0; }
 #section-info, #measure-info { line-height: 1.6; word-break: break-word; margin-bottom: 8px; }
 
+/* ---------- measure history ---------- */
+.measure-history { list-style: none; margin: 0 0 8px; padding: 0; max-height: 220px; overflow-y: auto; }
+.measure-history li {
+  display: flex; align-items: flex-start; gap: 6px;
+  padding: 5px 6px; border: 1px solid var(--border); border-radius: 6px;
+  margin-bottom: 4px; line-height: 1.5; word-break: break-word;
+}
+.measure-history .mhist-text { flex: 1 1 auto; min-width: 0; font-size: 12px; }
+.measure-history .mhist-del {
+  flex: 0 0 auto; padding: 0 7px; font-size: 14px; line-height: 1.4;
+  background: transparent; border-color: transparent; color: var(--muted);
+}
+.measure-history .mhist-del:hover { color: var(--danger); border-color: var(--danger); }
+#measure-history-empty { margin-bottom: 8px; }
+
+/* ---------- design check ---------- */
+#analysis-status { line-height: 1.6; margin-bottom: 8px; }
+#analysis-controls { margin-bottom: 8px; }
+#analysis-controls input[type="number"] { width: 64px; padding: 4px 6px; }
+.analysis-rows { margin: 0 0 8px; font-size: 12px; line-height: 1.6; }
+.analysis-rows dt { color: var(--muted); float: left; clear: left; margin-right: 6px; }
+.analysis-rows dd { margin: 0 0 2px; word-break: break-word; }
+.analysis-sub { font-size: 12px; font-weight: 650; color: var(--muted); margin: 8px 0 4px; }
+.analysis-warnings { list-style: none; margin: 0; padding: 0; font-size: 12px; line-height: 1.55; }
+.analysis-warnings li { color: #e3b341; margin-bottom: 4px; }
+.analysis-warnings li::before { content: "⚠ "; }
+.analysis-summary { font-size: 12px; line-height: 1.6; margin: 0; }
+
+/* ---------- exploded view / markup / demo device ---------- */
+#inp-markup-note { flex: 1 1 auto; min-width: 0; background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); padding: 5px 8px; font-size: 13px; }
+#rng-explode { flex: 1 1 auto; }
+.markup-item { display: flex; align-items: center; gap: 6px; padding: 5px 6px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 4px; font-size: 12px; line-height: 1.5; word-break: break-word; }
+.markup-item .num { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+.markup-item .note { flex: 1 1 auto; min-width: 0; }
+.markup-item button { flex: 0 0 auto; padding: 2px 7px; font-size: 12px; }
+.btn-file { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); padding: 5px 10px; font-size: 13px; cursor: pointer; }
+.btn-file:hover { border-color: var(--accent-dim); }
+.demo-verdict { font-weight: 650; margin-bottom: 8px; }
+.demo-verdict.pass { color: var(--ok); }
+.demo-verdict.fail { color: var(--danger); }
+.demo-checks { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.5; margin-bottom: 8px; }
+.demo-checks th, .demo-checks td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.demo-checks th { color: var(--muted); font-weight: 600; }
+.demo-checks td.pass { color: var(--ok); font-weight: 650; }
+.demo-checks td.fail { color: var(--danger); font-weight: 650; }
+.panel-sub { margin-top: 12px; }
+.demo-layers { flex-wrap: wrap; }
+#demo-selected { line-height: 1.6; margin-bottom: 8px; }
+
+/* Freehand drawing overlay: sits above the WebGL canvas, takes pointer
+ * input only in draw mode so orbiting still works otherwise. */
+#draw-layer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; touch-action: none; }
+#draw-layer.active { pointer-events: auto; cursor: crosshair; }
+#empty-state button { pointer-events: auto; margin-top: 4px; }
+
 /* ---------- viewport ---------- */
 #viewport-wrap { position: relative; flex: 1 1 auto; min-width: 0; }
 #viewport { position: absolute; inset: 0; }
 #viewport canvas { display: block; }
 
 /* The `hidden` attribute must win over the display rules below. */
-#empty-state[hidden], #drop-overlay[hidden], #toast[hidden], #measure-label[hidden] { display: none; }
+#empty-state[hidden], #drop-overlay[hidden], #toast[hidden], #measure-label[hidden], #load-overlay[hidden] { display: none; }
 
 #measure-label {
   position: absolute; transform: translate(-50%, -140%);
@@ -142,6 +197,29 @@ button:disabled { opacity: 0.5; cursor: default; }
   font-size: 13px; line-height: 1.5; white-space: pre-wrap;
 }
 #toast.info { background: #12233a; border-color: var(--accent-dim); color: #c9e2ff; }
+
+/* ---------- load progress overlay (B-rep loads only) ----------
+ * Honest progress only: OCCT parses in one synchronous call inside the
+ * worker, so there is no true percentage. The overlay shows the real
+ * stage (Loading OCCT / Parsing / Converting / Building) plus elapsed
+ * seconds. The wrapper ignores pointer events so the model can still be
+ * orbited mid-load; only the panel itself (Cancel) takes clicks. */
+#load-overlay {
+  position: absolute; inset: 0; z-index: 6;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+#load-panel {
+  pointer-events: auto;
+  min-width: 300px; max-width: 90%;
+  padding: 16px 20px; border-radius: 10px; text-align: center;
+  background: rgba(22, 27, 34, 0.95); border: 1px solid var(--accent-dim);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+#load-title { font-weight: 650; font-size: 15px; margin-bottom: 6px; word-break: break-word; }
+#load-stage { color: var(--accent); font-weight: 600; margin-bottom: 4px; }
+#load-elapsed { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+#load-note { color: var(--muted); font-size: 12px; line-height: 1.5; margin-bottom: 12px; }
 
 /* ---------- status bar ---------- */
 #statusbar {
